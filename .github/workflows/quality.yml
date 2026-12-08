@@ -44,6 +44,7 @@ jobs:
             # Строгий аудит (`pipeline.py audit`) — ворота перед публикацией.
             python scripts/pipeline.py audit --no-strict
             python scripts/check_materials.py .
+            python scripts/build_readme.py --check
           else
             echo "plan.yml пуст — проверка курса пропущена"
           fi

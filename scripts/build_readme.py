@@ -101,7 +101,7 @@ def readme_text(plan: dict, meta: dict) -> str:
     lines.append("")
 
     counters: dict[str, int] = {}
-    presentations: list[tuple[str, str]] = []
+    presentations: list[dict[str, str]] = []
     for section in plan.get("sections") or []:
         number = section.get("number", "")
         section_title = section.get("title", "")
@@ -116,20 +116,45 @@ def readme_text(plan: dict, meta: dict) -> str:
                 lines.append(f"- [{label}. {lesson_title}]({file})")
             else:
                 lines.append(f"- {label}. {lesson_title} — в подготовке")
-            deck = ROOT / "presentations" / "built" / str(lesson.get("id") or "") / "index.html"
-            if deck.exists():
-                presentations.append((label, str(lesson.get("id") or "")))
+            lid = str(lesson.get("id") or "")
+            base = ROOT / "presentations" / "built" / lid
+            slides = base / "index.html"
+            board = base / "board.excalidraw"
+            preview = base / "board.png"
+            share = base / "board.url"
+            if slides.exists() or board.exists():
+                presentations.append({
+                    "label": label,
+                    "id": lid,
+                    "slides": "1" if slides.exists() else "",
+                    "board": "1" if board.exists() else "",
+                    "preview": "1" if preview.exists() else "",
+                    "share": share.read_text(encoding="utf-8").strip()
+                    if share.exists() else "",
+                })
         lines.append("")
 
     if presentations:
         lines.extend(["## Презентации", ""])
-        slug = str(meta.get("repo_slug") or "")
-        pages = f"https://artemovsergey.github.io/{slug}" if slug else ""
-        for label, lid in presentations:
-            if pages:
-                lines.append(f"- [{label} (HTML)]({pages}/presentations/{lid}/)")
-            else:
-                lines.append(f"- [{label} (HTML)](presentations/built/{lid}/index.html)")
+        pages = str(meta.get("pages_base") or "").rstrip("/")
+        for deck in presentations:
+            label = deck["label"]
+            lid = deck["id"]
+            if deck["slides"]:
+                if pages:
+                    lines.append(f"- [{label} (HTML)]({pages}/presentations/{lid}/)")
+                else:
+                    lines.append(f"- [{label} (HTML)](presentations/built/{lid}/index.html)")
+            if deck["share"]:
+                lines.append(f"- [{label} (доска Excalidraw)]({deck['share']})")
+            elif deck["board"]:
+                target = (f"{pages}/presentations/{lid}/board.excalidraw"
+                          if pages else f"presentations/built/{lid}/board.excalidraw")
+                lines.append(f"- [{label} (доска Excalidraw)]({target})")
+            if deck["preview"]:
+                target = (f"{pages}/presentations/{lid}/board.png"
+                          if pages else f"presentations/built/{lid}/board.png")
+                lines.append(f"- [{label} (предпросмотр доски)]({target})")
         lines.append("")
 
     lines.extend([

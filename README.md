@@ -43,6 +43,8 @@
 ## Презентации
 
 - [Лекция 1 (HTML)](https://artemovsergey.github.io/mdk0104-ib243/presentations/1-l1/)
+- [Лекция 1 (доска Excalidraw)](https://excalidraw.com/#json=YsDZdTgMEP7WVIT3mGxp_,COvYlf2nz5Bp1jwfToM3JA)
+- [Лекция 1 (предпросмотр доски)](https://artemovsergey.github.io/mdk0104-ib243/presentations/1-l1/board.png)
 
 ## Дополнительно
 

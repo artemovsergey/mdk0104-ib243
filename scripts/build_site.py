@@ -234,6 +234,9 @@ def index_page(plan: dict, meta: dict) -> str:
                     deck_stem = Path(deck).stem
                     links.append((lid, f"chapter-01/{deck_stem}.html",
                                   f"Презентация к занятию {lid}"))
+                if (ROOT / "presentations" / "built" / lid / "board.png").exists():
+                    links.append((lid, f"presentations/{lid}/board.png",
+                                  f"Доска Excalidraw к занятию {lid}"))
             rows.append(
                 f'<tr><td>{lid}</td><td>{label}</td><td>{title}</td>'
                 f'<td>{lesson.get("hours", "")}</td>'
