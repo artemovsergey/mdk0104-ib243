@@ -261,7 +261,7 @@ body {
 .reveal .slide-stat .value {
   font-size: 128px;
   font-weight: 800;
-  color: var(--accent);
+  color: #0f766e;
   margin: 0;
   line-height: 1;
 }
