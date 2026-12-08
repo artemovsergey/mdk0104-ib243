@@ -18,3 +18,7 @@
 {"at": "2026-12-08T10:53:19", "event": "gate", "target": "plan", "command": "python3 scripts/pipeline.py check", "code": 0, "duration_s": 0.1}
 {"at": "2026-12-08T10:53:19", "event": "gates", "target": "plan", "attempt": 1, "ok": true}
 {"at": "2026-12-08T10:53:19", "event": "result", "target": "plan", "attempt": 1, "ok": true, "reason": ""}
+{"at": "2026-12-08T11:05:28", "event": "agent", "target": "1-l1", "attempt": 1, "agent": "lecturer-agent", "code": 1, "duration_s": 708.8}
+{"at": "2026-12-08T11:17:01", "event": "agent", "target": "1-l1", "attempt": 1, "agent": "lecturer-agent", "code": 0, "duration_s": 562.5}
+{"at": "2026-12-08T11:17:01", "event": "gate", "target": "1-l1", "command": "python3 scripts/check_materials.py .", "code": 1, "duration_s": 0.1}
+{"at": "2026-12-08T11:17:01", "event": "gates", "target": "1-l1", "attempt": 1, "ok": false}

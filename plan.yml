@@ -76,11 +76,18 @@ sections:
     outcomes:
     - ПК 1.2
     - ОК 2
-    sources: []
+    sources:
+    - dotnet-introduction
+    - dotnet-cli-run
+    - csharp-integral-types
+    - csharp-numeric-conversions
+    - csharp-nullable-value-types
+    - csharp-strings
+    - csharp-checked
     file: course/chapter-01/lecture-01.md
     presentation: course/chapter-01/presentation-01.md
     slides: ''
-    planned: true
+    planned: false
   - id: 1-p1
     kind: practice
     number: 2
