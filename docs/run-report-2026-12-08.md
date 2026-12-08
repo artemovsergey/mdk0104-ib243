@@ -129,7 +129,8 @@ CI нужен не «для галочки»: он ловит ровно те д
 - `docs/lecture-01-recheck-5.md` — verdict `да`, scores topic 5, facts 5,
   mechanics 5, code 5, structure 5, sources 4; семь схем проверены, blocker
   `integer-range.svg` закрыт.
-- GitHub Actions: `quality` и `pages` — success на `e3cd1b1` и предыдущих коммитах.
+- GitHub Actions: `quality` (все 7 jobs, включая `presentation-visual`) и `pages` —
+  success на `ffaf37d`.
 
 ## Проблемы, найденные прогоном
 
