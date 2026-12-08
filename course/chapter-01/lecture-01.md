@@ -14,6 +14,8 @@ sources:
   - csharp-nullable-value-types
   - csharp-strings
   - csharp-checked
+  - csharp-floating-point-types
+  - csharp-string-to-number
 file: course/chapter-01/lecture-01.md
 presentation: course/chapter-01/presentation-01.md
 planned: false
@@ -122,7 +124,7 @@ Console.WriteLine("Hello, World!");
 Запуск из папки с примерами:
 
 ```text
-$ dotnet run --project samples/hello -c Release --no-build
+$ dotnet run --project samples/hello -c Release
 Hello, World!
 ```
 
@@ -142,10 +144,9 @@ Hello, World!
 
 Студент открывает терминал в папке, где лежит только `Program.cs`, и получает:
 
-```console
+```text
 $ dotnet run
-Couldn't find a project to run. Ensure a project exists in <каталог проекта>,
-or pass the path to the project using --project.
+Couldn't find a project to run. Ensure a project exists in <каталог проекта>
 ```
 
 Сообщение говорит буквально: проекта нет. Компилятору нужен файл `.csproj`,
@@ -158,6 +159,12 @@ or pass the path to the project using --project.
 1. Чем SDK отличается от runtime и почему на учебной машине ставят SDK?
 2. Почему сборку `.dll` можно перенести на другую платформу, а машинный код
    обычной программы — нет?
+
+**Ответы:** 1. SDK — компилятор, CLI, шаблоны и инструменты разработчика;
+runtime — среда выполнения уже собранной программы. SDK включает runtime,
+поэтому на учебной машине можно и собирать, и запускать. 2. `.dll` содержит IL и
+метаданные, которые JIT переводит в машинный код на месте; обычный машинный
+код привязан к архитектуре процессора и операционной системе.
 
 ## 2. Переменная и тип
 
@@ -222,7 +229,7 @@ Console.WriteLine(unset);
 ```
 
 ```text
-$ dotnet run --project samples/variables -c Release --no-build
+$ dotnet run --project samples/variables -c Release
 8
 Decimal
 3.14159
@@ -270,6 +277,10 @@ error CS0029: Cannot implicitly convert type 'string' to 'int'
 1. Какой тип и какое значение у `var average = 7 / 2;`?
 2. Почему `var x;` не компилируется, хотя `int x;` компилируется?
 
+**Ответы:** 1. `int`, значение `3`: оба операнда целые, дробная часть
+отбрасывается. 2. `var` выводит тип из инициализатора; без него компилятор
+не знает тип, а у `int` тип задан явно.
+
 ## 3. Целые числа и переполнение
 
 ### 3.1. Зачем
@@ -288,13 +299,15 @@ error CS0029: Cannot implicitly convert type 'string' to 'int'
 
 Диапазон определяется числом бит. У `byte` 8 бит, значит 2⁸ = 256 значений:
 от 0 до 255. У знакового типа половина значений уходит на отрицательные
-числа, поэтому `int` покрывает примерно ±2,1 млрд, а не от 0 до 4,2 млрд.
+числа, поэтому `int` покрывает примерно ±2,1 млрд, а не от 0 до 4,2 млрд
+([целочисленные типы C#](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/integral-numeric-types)).
 
 ![Диапазоны целых типов и переполнение int](assets/visuals/chapter-01/integer-range.svg)
 
 Схема показывает, как число бит превращается в диапазон: `byte` укладывается
 в 256 значений, `int` — в 2,1 млрд, а выход за правую границу `int` заворачивает
-число в минимум или бросает `OverflowException` в `checked`.
+число в минимум или бросает `OverflowException` в `checked`
+([checked и unchecked](https://learn.microsoft.com/dotnet/csharp/language-reference/statements/checked-and-unchecked)).
 
 ### 3.3. Как это работает
 
@@ -341,7 +354,7 @@ catch (OverflowException)
 ```
 
 ```text
-$ dotnet run --project samples/integers -c Release --no-build
+$ dotnet run --project samples/integers -c Release
 int: 4 байта
 -2147483648..2147483647
 long: 8 байт
@@ -384,6 +397,11 @@ error CS0220: The operation overflows at compile time in checked mode
 1. Сколько различных значений хранит `byte` и почему?
 2. Почему `max + 1` компилируется, а `int.MaxValue + 1` — нет?
 
+**Ответы:** 1. 256 значений: `byte` занимает 8 бит, `2^8 = 256`, диапазон
+`0..255`. 2. `max` — переменная, переполнение проверяется во время выполнения;
+`int.MaxValue + 1` — константное выражение, компилятор видит переполнение
+и выдаёт `CS0220`.
+
 ## 4. Дробные числа: double и decimal
 
 ### 4.1. Зачем
@@ -400,7 +418,8 @@ error CS0220: The operation overflows at compile time in checked mode
 
 `double` и `float` хранят число в двоичной системе по стандарту IEEE 754.
 `decimal` хранит десятичные цифры и степень десятки. Из-за этого `decimal`
-точно представляет `0.1`, а `double` — нет.
+точно представляет `0.1`, а `double` — нет
+([типы с плавающей точкой](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/floating-point-numeric-types)).
 
 Для денег берут `decimal`, для измерений, графики и научных расчётов —
 `double`. `float` нужен там, где важна экономия памяти, например в больших
@@ -449,7 +468,7 @@ Console.WriteLine(f == 0.1);
 ```
 
 ```text
-$ dotnet run --project samples/numbers -c Release --no-build
+$ dotnet run --project samples/numbers -c Release
 0.30000000000000004
 False
 0.3
@@ -499,9 +518,9 @@ if (Math.Abs(balance - 0.3) < 1e-9)
 Проверим оба варианта запуском:
 
 ```text
-$ dotnet run --project samples/money-wrong -c Release --no-build
+$ dotnet run --project samples/money-wrong -c Release
 
-$ dotnet run --project samples/money-fixed -c Release --no-build
+$ dotnet run --project samples/money-fixed -c Release
 Сходится
 ```
 
@@ -513,6 +532,11 @@ $ dotnet run --project samples/money-fixed -c Release --no-build
 
 1. Почему `0.1 + 0.2` для `double` не равно `0.3`, а для `decimal` равно?
 2. Какой тип вы выберете для цены товара и почему?
+
+**Ответы:** 1. `double` хранит двоичную дробь, а `0.1` и `0.2` в ней
+бесконечны и округляются; `decimal` хранит десятичные доли и `0.3` получает
+точно. 2. `decimal`: он представляет копейки и десятичные доли без двоичной
+погрешности, которая недопустима в деньгах.
 
 ## 5. Символы, строки и логический тип
 
@@ -575,7 +599,7 @@ Console.WriteLine($"{(int)letter} {char.IsLetter(letter)}");
 ```
 
 ```text
-$ dotnet run --project samples/strings -c Release --no-build
+$ dotnet run --project samples/strings -c Release
 Группа ИБ-243
 True
 False
@@ -622,6 +646,10 @@ not set to an instance of an object.
    как значение?
 2. Что произойдёт с исходной строкой после вызова `Trim`?
 
+**Ответы:** 1. Для `string` перегружен оператор `==`: он сравнивает содержимое,
+а не ссылки. 2. Ничего: `Trim` возвращает новую строку, исходная остаётся
+неизменной.
+
 ## 6. Значимые и ссылочные типы, null
 
 ### 6.1. Зачем
@@ -658,7 +686,8 @@ not set to an instance of an object.
 
 `null` означает «ссылка никуда не указывает». Для ссылочных типов это обычное
 значение. Для значимых типов `null` недопустим, поэтому для них есть
-обёртка `Nullable<T>`, которую пишут короче: `int?`.
+обёртка `Nullable<T>`, которую пишут короче: `int?`
+([типы, допускающие null](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/nullable-value-types)).
 
 У `int?` есть свойства `HasValue` (есть ли значение) и `Value` (само
 значение). Метод `GetValueOrDefault()` возвращает значение или `0`, если его
@@ -705,7 +734,7 @@ if (maybe is int value)
 ```
 
 ```text
-$ dotnet run --project samples/references -c Release --no-build
+$ dotnet run --project samples/references -c Release
 10 20
 99
 42 43
@@ -747,6 +776,11 @@ must have a value.
    обе переменные?
 2. Чем `int?` отличается от `int` и зачем он нужен при чтении из базы?
 
+**Ответы:** 1. Копируется ссылка на тот же массив; `first` и `second` указывают
+на один объект, поэтому изменение элемента видно через обе переменные.
+2. `int?` добавляет состояние «значения нет» (`null`); он нужен для колонок
+базы, где NULL допустим.
+
 ## 7. Преобразования типов
 
 ### 7.1. Зачем
@@ -771,7 +805,8 @@ must have a value.
 ответственность за потерю данных на себя.
 
 Преобразование строки — отдельная задача: `Parse` разбирает текст и бросает
-исключение при ошибке, `TryParse` возвращает `bool` и не бросает.
+исключение при ошибке, `TryParse` возвращает `bool` и не бросает
+([преобразование строки в число](https://learn.microsoft.com/dotnet/csharp/programming-guide/types/how-to-convert-a-string-to-a-number)).
 
 ![Приведение, Convert, Parse и TryParse по-разному обрабатывают дробь и ошибку](assets/visuals/chapter-01/conversions.svg)
 
@@ -788,7 +823,8 @@ must have a value.
 `(int)-3.9` даёт `-3`.
 
 `Convert.ToInt32` ведёт себя иначе: округляет к ближайшему целому, а при
-равенстве — к чётному. Поэтому `2.5` становится `2`, а `3.5` — `4`.
+равенстве — к чётному. Поэтому `2.5` становится `2`, а `3.5` — `4`
+([числовые преобразования](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/numeric-conversions)).
 
 Приведение целых в неконтролируемом контексте отбрасывает старшие биты.
 `(byte)300` даёт `44`, потому что 300 − 256 = 44. В контексте `checked`
@@ -835,7 +871,7 @@ catch (OverflowException)
 ```
 
 ```text
-$ dotnet run --project samples/conversions -c Release --no-build
+$ dotnet run --project samples/conversions -c Release
 5
 3
 2
@@ -879,6 +915,10 @@ Unhandled exception. System.FormatException: The input string
 
 1. Чем `(int)3.9` отличается от `Convert.ToInt32(3.9)`?
 2. Почему для ввода с клавиатуры лучше `TryParse`, а не `Parse`?
+
+**Ответы:** 1. Приведение отбрасывает дробную часть и даёт `3`; `Convert`
+округляет и даёт `4`. 2. `TryParse` возвращает `false` вместо исключения,
+поэтому неверный ввод не прерывает программу.
 
 ## Соответствие результатам освоения
 

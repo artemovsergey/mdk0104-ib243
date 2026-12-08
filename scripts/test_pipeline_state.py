@@ -31,6 +31,7 @@ sections:
         hours: 2
         title: Лекция о памяти
         file: course/chapter-01/lecture-01.md
+        presentation: course/chapter-01/presentation-01.md
       - id: 1-p1
         number: 2
         kind: practice
@@ -206,6 +207,32 @@ class PipelineStateTest(unittest.TestCase):
         result = self.repo.run("next")
         self.assertIn("1-l1", result.stdout)
         self.assertIn("lecturer-agent", result.stdout)
+
+    def test_next_after_lecture_points_to_presentation(self) -> None:
+        self.repo.write(
+            "docs/lecture-01-review.md",
+            report("да", "course/chapter-01/lecture-01.md", sha(LESSON)),
+        )
+        result = self.repo.run("next")
+        self.assertIn("1-l1-presentation", result.stdout)
+        self.assertIn("presenter-agent", result.stdout)
+
+    def test_reviewed_presentation_without_build_runs_builders(self) -> None:
+        presentation = "# Презентация\n\nСлайд.\n"
+        self.repo.write("course/chapter-01/presentation-01.md", presentation)
+        self.repo.write(
+            "docs/lecture-01-review.md",
+            report("да", "course/chapter-01/lecture-01.md", sha(LESSON)),
+        )
+        self.repo.write(
+            "docs/presentation-01-review.md",
+            report("да", "course/chapter-01/presentation-01.md", sha(presentation)),
+        )
+        result = self.repo.run("next")
+        self.assertIn("1-l1-presentation", result.stdout)
+        self.assertIn("presentation-html-agent", result.stdout)
+        self.assertIn("presentation-board-agent", result.stdout)
+        self.assertNotIn("Агент: presenter-agent", result.stdout)
 
     def test_next_without_plan_starts_at_repository(self) -> None:
         (self.repo.root / "plan.yml").unlink()

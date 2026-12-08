@@ -291,6 +291,7 @@ body {
   max-width: 1000px;
   margin-top: 8px;
   font-size: 20px;
+  line-height: 1.3;
 }
 
 /* Вопрос с ответом. */
