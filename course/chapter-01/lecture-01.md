@@ -142,13 +142,11 @@ Hello, World!
 
 Студент открывает терминал в папке, где лежит только `Program.cs`, и получает:
 
-```text
-$ dotnet run 2>&1 | fmt -w 76
-Couldn't find a project to run. Ensure a project exists in
-<path> or pass the path to the project using --project.
+```console
+$ dotnet run
+Couldn't find a project to run. Ensure a project exists in <каталог проекта>,
+or pass the path to the project using --project.
 ```
-
-Команда `fmt` переносит длинную строку по словам, чтобы ответ читался в блоке.
 
 Сообщение говорит буквально: проекта нет. Компилятору нужен файл `.csproj`,
 который перечисляет исходники и настройки. Один файл `Program.cs` проектом не

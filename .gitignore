@@ -11,5 +11,6 @@ solutions/**/obj/
 projects/**/bin/
 projects/**/obj/
 node_modules/
+/dist/
 presentations/*/dist/
 presentations/*/course.pdf

@@ -124,7 +124,7 @@ https://learn.microsoft.com/ru-ru/dotnet/csharp/programming-guide/types/casting-
 https://learn.microsoft.com/ru-ru/dotnet/csharp/language-reference/statements/selection-statements
 
 ИР 4. Операторы C#. — URL:
-https://learn.microsoft.com/ru-ru/dotnet/csharp/language-reference/statements/
+https://learn.microsoft.com/ru-ru/dotnet/csharp/language-reference/operators/
 
 ИР 5. Класс Console. — URL:
 https://learn.microsoft.com/ru-ru/dotnet/api/system.console

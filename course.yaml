@@ -12,6 +12,15 @@ course:
   repo_slug: "mdk0104-ib243"
   stack: ["C#", ".NET", "Entity Framework Core", "ASP.NET Core"]
 
+# Ссылки на тестовую систему колледжа. `prd` для МДК 01.04 ИБ-243 задан
+# предварительно, по аналогии с МДК 01.03 (2003); проверить в тестовой системе.
+testing:
+  prep: "asv"
+  group: "ib243"
+  label: "ИБ-243"
+  subject: "0907"
+  prd: "2004"
+
 # Часы: total = theory + practice + selfstudy + course_design + consultation + exam.
 # Источник: КТП по МДК 01.04 (ИБ) на 5 семестр 2026/2027, группа ИБ-243:
 # 36 ч всего = 10 теории + 24 практики + 2 самостоятельных.
