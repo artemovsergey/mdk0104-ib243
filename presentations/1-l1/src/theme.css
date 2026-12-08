@@ -119,6 +119,17 @@ body {
   color: var(--ink);
 }
 
+.reveal .points {
+  margin: 0;
+  padding-left: 26px;
+  font-size: 22px;
+  line-height: 1.35;
+}
+
+.reveal .points li + li {
+  margin-top: 6px;
+}
+
 /* Титульный слайд: тёмный фон и акцентная полоса. */
 .reveal .slide-title {
   justify-content: center;
@@ -182,6 +193,10 @@ body {
   flex: 1;
   object-fit: contain;
   max-height: 480px;
+}
+
+.reveal .slide-diagram.has-points img {
+  max-height: 360px;
 }
 
 /* Код: тёмная плашка, моноширинный шрифт, 12 строк максимум. */
@@ -272,6 +287,12 @@ body {
   margin-left: 12px;
 }
 
+.reveal .slide-stat .caption {
+  max-width: 1000px;
+  margin-top: 8px;
+  font-size: 20px;
+}
+
 /* Вопрос с ответом. */
 .reveal .slide-question .question {
   font-size: 28px;
@@ -290,6 +311,16 @@ body {
 /* Резюме. */
 .reveal .slide-recap li {
   font-size: 26px;
+}
+
+/* Печать: Reveal позиционирует секции внутри .pdf-page со смещением.
+   Прижимаем каждую секцию к началу страницы, иначе нижняя часть слайда
+   уезжает за границу PDF. */
+html.reveal-print .reveal .slides .pdf-page > section {
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 .reveal .slide-recap li::marker {

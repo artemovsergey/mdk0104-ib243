@@ -6,7 +6,6 @@ import {
   TitleSlide,
   PlanSlide,
   ThesisSlide,
-  DiagramSlide,
   CodeSlide,
   CompareSlide,
   StatSlide,
@@ -44,10 +43,15 @@ export default function App() {
       </section>
 
       <section>
-        <DiagramSlide
+        <ThesisSlide
           claim="Машинный код появляется при запуске, а не при сборке"
-          src="assets/pipeline.svg"
+          visual="assets/pipeline.svg"
           caption="Roslyn создаёт сборку с IL, CLR загружает её, JIT переводит методы в машинный код"
+          points={[
+            'Roslyn компилирует все файлы .cs в сборку с IL и метаданными',
+            'CLR загружает сборку и передаёт методы JIT-компилятору',
+            'Один и тот же .dll работает на Windows и Linux при наличии runtime',
+          ]}
         />
         <Notes>Показать стрелками, что машинный код создаётся в момент запуска, а не при сборке. Спросить, почему сборка переносима между платформами. 3 минуты.</Notes>
       </section>
@@ -70,15 +74,20 @@ export default function App() {
           lang="csharp"
           code={'int apples = 3;\nvar price = 42.50m;\nConsole.WriteLine(price.GetType().Name);'}
           note="Суффикс m делает литерал decimal; GetType().Name печатает Decimal"
+          points={[
+            'Тип — множество значений, набор операций и объём памяти',
+            'var выводит тип из правой части и фиксирует его навсегда',
+          ]}
         />
         <Notes>Спросить до запуска, какой тип у price. Показать, что var x; без значения не компилируется (CS0818). 4 минуты.</Notes>
       </section>
 
       <section>
         <StatSlide
+          claim="int покрывает примерно ±2,1 млрд значений"
           value="±2,1"
           unit="млрд"
-          caption="Диапазон int: −2 147 483 648..2 147 483 647; long — 64 бита для больших счётчиков"
+          caption="int: 32 бита, −2 147 483 648..2 147 483 647; long: 64 бита; byte: 8 бит, 0..255; границы — int.MinValue и int.MaxValue"
         />
         <Notes>Спросить, сколько значений хранит byte и почему 2^8 = 256. Связать число бит с диапазоном. 3 минуты.</Notes>
       </section>
@@ -94,6 +103,7 @@ export default function App() {
             code: 'try\n{\n    Console.WriteLine(checked(max + 1));\n}\ncatch (OverflowException)\n{\n    Console.WriteLine("OverflowException");\n}',
             why: 'checked включает проверку и бросает OverflowException',
           }}
+          points={['int.MaxValue + 1 не компилируется: константы проверяются при сборке']}
         />
         <Notes>Показать оба вывода из прогона samples/integers. Объяснить, почему литералы ловит компилятор, а переменную — среда выполнения. 4 минуты.</Notes>
       </section>
@@ -109,6 +119,10 @@ export default function App() {
             code: 'decimal c = 0.1m, d = 0.2m;\nConsole.WriteLine(c + d == 0.3m);\n// True',
             why: 'decimal хранит десятичные цифры, сумма равна ровно 0.3',
           }}
+          points={[
+            'double и float хранят двоичную дробь по стандарту IEEE 754',
+            'Для денег берут decimal, для измерений — double',
+          ]}
         />
         <Notes>Показать прогон samples/numbers: False для double и True для decimal. Спросить, какой тип выбрать для цены товара. 4 минуты.</Notes>
       </section>
@@ -127,10 +141,15 @@ export default function App() {
       </section>
 
       <section>
-        <DiagramSlide
+        <ThesisSlide
           claim="Значимый тип копирует значение, ссылочный — ссылку"
-          src="assets/value-reference.svg"
+          visual="assets/value-reference.svg"
           caption="Слева две независимые ячейки int, справа две ссылки на один массив"
+          points={[
+            'int y = x создаёт вторую независимую ячейку',
+            'int[] second = first копирует ссылку на один массив',
+            'Упаковка (boxing) копирует значение в объект в куче',
+          ]}
         />
         <Notes>Показать samples/references: y = 20 не меняет x, а second[0] = 99 видно через first[0]. Связать вывод со схемой. 4 минуты.</Notes>
       </section>
@@ -141,6 +160,7 @@ export default function App() {
           lang="csharp"
           code={'int? maybe = null;\nConsole.WriteLine(maybe.HasValue);\nConsole.WriteLine(maybe.GetValueOrDefault());\n\nmaybe = 42;\nif (maybe is int value)\n{\n    Console.WriteLine(value * 2);\n}'}
           note="HasValue = False, GetValueOrDefault = 0, затем 84"
+          points={['null допустим для ссылочных типов; для значимых нужна обёртка Nullable<T>']}
         />
         <Notes>Показать samples/references: HasValue False, GetValueOrDefault 0, затем 84. Предупредить: Value без проверки бросает InvalidOperationException. 3 минуты.</Notes>
       </section>
@@ -156,6 +176,10 @@ export default function App() {
             code: 'Console.WriteLine(Convert.ToInt32(2.5)); // 2\nConsole.WriteLine(Convert.ToInt32(3.5)); // 4',
             why: 'Convert округляет к ближайшему целому, при равенстве — к чётному',
           }}
+          points={[
+            'Неявное int → long расширяет диапазон без потерь',
+            '(byte)300 в unchecked даёт 44, в checked бросает OverflowException',
+          ]}
         />
         <Notes>Показать прогон samples/conversions. Спросить, чем (int)3.9 отличается от Convert.ToInt32(3.9). 4 минуты.</Notes>
       </section>
@@ -166,6 +190,10 @@ export default function App() {
           lang="csharp"
           code={'bool ok = int.TryParse("сорок", out int bad);\nConsole.WriteLine($"{ok} {bad}");'}
           note="TryParse возвращает false и не бросает исключение; bad получает 0"
+          points={[
+            'Parse бросает FormatException на нечисловом вводе',
+            'Для ввода с клавиатуры выбирайте TryParse',
+          ]}
         />
         <Notes>Показать вывод False 0. Спросить, почему ввод от человека — ожидаемая ошибка, а не авария. 3 минуты.</Notes>
       </section>
