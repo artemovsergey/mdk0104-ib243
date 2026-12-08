@@ -1,0 +1,15 @@
+---
+id: "4-p11"
+kind: practice
+number: 17
+title: "Разработка REST API"
+hours: 2
+prerequisites: ["4-p10"]
+outcomes: ["ПК 1.2", "ПК 1.3", "ОК 2"]
+sources: []
+file: "course/chapter-04/practice-11.md"
+presentation: "course/chapter-04/presentation-17.md"
+planned: true
+---
+
+# Разработка REST API
