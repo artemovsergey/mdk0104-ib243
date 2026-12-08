@@ -98,11 +98,16 @@ sections:
     outcomes:
     - ПК 1.2
     - ОК 2
-    sources: []
+    sources:
+    - csharp-numeric-conversions
+    - csharp-checked
+    - csharp-floating-point-types
+    - csharp-string-to-number
+    - dotnet-math-round
     file: course/chapter-01/practice-01.md
     presentation: course/chapter-01/presentation-02.md
     slides: ''
-    planned: true
+    planned: false
   - id: 1-l2
     kind: lecture
     number: 3

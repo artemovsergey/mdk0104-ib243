@@ -52,10 +52,10 @@ applies_to: course/**/practice-*.md, course/**/selfwork-*.md
 
 ## Обязательный прогон
 
-Без отчёта `docs/student-run-<id>.md` с вердиктом «прошёл» практика не может
+Без отчёта `docs/student-run-<id>.md` с вердиктом «да» практика не может
 получить `да`: методист судит по прогону, а не по тексту. Требование к отчёту —
 frontmatter с `object`, `object_sha`, `verdict`.
 
-Дополнительно методист запускает `python3 scripts/check_materials.py <файл>` и
-проверяет, что тесты эталона зелёные (`dotnet test` / `npm test` в
-`solutions/`).
+Дополнительно методист запускает `python3 scripts/check_materials.py .` и
+`python3 scripts/exec_examples.py . --only <файл>`, а также проверяет, что
+тесты эталона зелёные (`dotnet test` / `npm test` в `solutions/`).

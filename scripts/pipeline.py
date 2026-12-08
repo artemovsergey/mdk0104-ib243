@@ -35,8 +35,10 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -64,7 +66,7 @@ STATES = (
 # Статусы, при которых материал нельзя считать готовым (для `audit`).
 BLOCKING_STATES = ("unverified", "rejected", "stale", "awaiting-student")
 PRACTICE_KINDS = ("practice", "selfwork", "lab")
-OK_VERDICTS = ("да", "после исправлений", "ok", "yes")
+OK_VERDICTS = ("да", "после исправлений", "ok", "yes", "прошёл", "прошла")
 # Проверяющий — независимая роль. Отчёт исполнителя («закрыл свои же находки»)
 # не переводит материал в reviewed: это и есть то ложное зелёное, из-за которого
 # ревью перестаёт что-либо значить.
@@ -836,7 +838,7 @@ def print_target(target: Target) -> None:
     print("Цикл до готовности: python3 scripts/pipeline.py run --yes")
 
 
-def execute_gates(target: Target, timeout: int = 1800) -> tuple[bool, str]:
+def execute_gates(target: Target, timeout: int = 3600) -> tuple[bool, str]:
     failed = False
     evidence = ""
     for gate in target.gates:
@@ -882,19 +884,30 @@ def run_agent(agent: str, prompt: str, timeout: int) -> tuple[int, str, float]:
     command = shlex.split(AGENT_CMD) + ["run", "--agent", agent, "--auto", prompt]
     print(f"$ {' '.join(shlex.quote(part) for part in command[:6])} …")
     started = time.monotonic()
+    proc: subprocess.Popen[str] | None = None
     try:
-        result = subprocess.run(
+        proc = subprocess.Popen(
             command,
             cwd=ROOT,
             text=True,
-            capture_output=True,
-            timeout=timeout,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
         )
-        code = result.returncode
-        output = (result.stdout + result.stderr).strip()
-    except subprocess.TimeoutExpired:
-        code = 124
-        output = f"таймаут {timeout} с"
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+            code = proc.returncode
+            output = (stdout + stderr).strip()
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            stdout, stderr = proc.communicate()
+            code = 124
+            output = (
+                f"таймаут {timeout} с; агент и его дочерние процессы остановлены"
+            )
     except OSError as exc:
         code = 127
         output = f"не удалось запустить агента: {exc}"
@@ -992,6 +1005,10 @@ def agent_prompt(target: Target, attempt: int) -> str:
             "Занятие задано в plan.yml. Соблюдай пререквизиты: "
             "практика опирается на лекцию, презентация — на лекцию."
         )
+        if target.student:
+            lines.append(
+                "Не запускай student-agent: пайплайн запустит его сам после ворот."
+            )
     if feedback.exists():
         lines.append(
             f"Перед работой прочитай замечания: `{feedback.relative_to(ROOT)}`."
@@ -1005,6 +1022,11 @@ def student_prompt(target: Target) -> str:
         [
             f"Пройди практику `{target.object}` буквально по тексту, как студент 3 курса.",
             "Работай в чистом каталоге, без лекции и эталона.",
+            f"Не изменяй материалы курса: `{target.object}`, `course/**`, "
+            "`solutions/**` и `plan.yml` только читай. Если шаг не проходит — "
+            "это находка в отчёте, а не повод исправить текст.",
+            f"После прогона проверь, что `python3 scripts/pipeline.py sha "
+            f"{target.object}` совпадает с `object_sha` в отчёте.",
             f"Запиши отчёт в `docs/student-run-{target.key}.md`.",
             "Отчёт начинается с frontmatter:",
             "---",
@@ -1153,6 +1175,8 @@ def run_pipeline(
         if target.student:
             run_ok, reason = student_run_ok(target)
             if not run_ok:
+                material = ROOT / target.object
+                before_sha = file_sha(material)
                 code, output, duration = run_agent("student-agent", student_prompt(target), timeout)
                 journal(
                     {
@@ -1165,6 +1189,31 @@ def run_pipeline(
                     }
                 )
                 evidence += f"\nstudent-agent: {output[-3000:]}"
+                after_sha = file_sha(material)
+                if after_sha != before_sha:
+                    last_reason = (
+                        "student-agent изменил материал во время прогона — "
+                        "прогон недействителен"
+                    )
+                    evidence += (
+                        f"\nsha до прогона: {before_sha}"
+                        f"\nsha после прогона: {after_sha}"
+                    )
+                    journal(
+                        {
+                            "event": "student-mutation",
+                            "target": key,
+                            "attempt": attempt,
+                            "before": before_sha,
+                            "after": after_sha,
+                        }
+                    )
+                    write_feedback(target, attempt, last_reason, evidence)
+                    print(f"НЕ ПРОЙДЕНО: {last_reason}")
+                    print(f"Замечания: {feedback.relative_to(ROOT)}")
+                    if once:
+                        return 1
+                    continue
 
         if target.review:
             report_path = next_report_path(target.report_stem)
@@ -1337,7 +1386,7 @@ def main() -> int:
         "  audit [--no-strict]\n"
         "  sha <файл>\n"
         "  run [--yes] [--once] [--dry-run] [--stage 0..6] [--lesson <id>]\n"
-        "      [--max-attempts 3] [--max-steps 60] [--timeout 1800]\n"
+        "      [--max-attempts 3] [--max-steps 60] [--timeout 3600]\n"
         "      [--agent-cmd opencode]"
     )
     if opts.get("--help") or command in {None, "help"}:
@@ -1372,7 +1421,7 @@ def main() -> int:
         try:
             max_attempts = int(opts.get("--max-attempts", 3))
             max_steps = int(opts.get("--max-steps", 60))
-            timeout = int(opts.get("--timeout", 1800))
+            timeout = int(opts.get("--timeout", 3600))
             stage = int(opts["--stage"]) if "--stage" in opts else None
         except (TypeError, ValueError):
             print("ERROR: числовые опции должны быть целыми")
