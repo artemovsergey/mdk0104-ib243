@@ -1,8 +1,30 @@
 # Отчёт о прогоне пайплайна МДК 01.04
 
-Дата: 8 декабря 2026. Модель всех агентов: `opencode-go/deepseek-v4.1-flash`
-(бесплатная тестовая модель OpenCode Go). Объём прогона ограничен: одна лекция,
-одна практика, одна презентация.
+Дата: 8 декабря 2026. Объём прогона ограничен: одна лекция, одна практика,
+одна презентация. Все агенты запускались на бесплатной тестовой модели
+OpenCode Go `opencode-go/deepseek-v4.1-flash`.
+
+## Модели по агентам
+
+| Агент | Роль в пайплайне | Модель |
+|---|---|---|
+| `course-architect-agent` | репозиторий, РП, КТП | `opencode-go/deepseek-v4.1-flash` |
+| `course-planner-agent` | `plan.yml`, README | `opencode-go/deepseek-v4.1-flash` |
+| `lecturer-agent` | лекции | `opencode-go/deepseek-v4.1-flash` |
+| `practitioner-agent` | практики и самостоятельные | `opencode-go/deepseek-v4.1-flash` |
+| `presenter-agent` | сценарий презентации `presentation-NN.md` | `opencode-go/deepseek-v4.1-flash` |
+| `presentation-html-agent` | HTML/PDF-колода | `opencode-go/deepseek-v4.1-flash` |
+| `presentation-board-agent` | доска Excalidraw | `opencode-go/deepseek-v4.1-flash` |
+| `student-agent` | слепой прогон практики | `opencode-go/deepseek-v4.1-flash` |
+| `methodist-agent` | независимая проверка по рубрикам | `opencode-go/deepseek-v4.1-flash` |
+| `umk-agent` | сборка УМК | `opencode-go/deepseek-v4.1-flash` |
+
+Профили моделей лежат в `.agents/model-profiles.yml`; сейчас в нём четыре
+профиля (deepseek, now, quality, hybrid), но все агенты запускаются на одной
+модели. Следующий этап — развести модели по ролям: сильную модель поставить на
+лекции, практики и методиста, а планирование, сборку и служебные проверки
+оставить на быстрой дешёвой модели. Решение принимать по `pipeline.py status`
+(число переделок) и `cost.py report` (стоимость), а не по общему впечатлению.
 
 ## Что сделано
 
@@ -12,9 +34,61 @@
 | 1. РП | `syllabus/rp.md`, `rp.yml`, `rp.docx` | отчёт методиста — `да` |
 | 2. КТП | `syllabus/ktp.md`, `ktp.yml`, 18 заготовок | `check_ktp.py` — OK, 1 WARN о названии раздела |
 | 3. План | `plan.yml`, `README.md` | `build_plan.py --check` — OK |
-| 4. Лекция 1-l1 | `course/chapter-01/lecture-01.md` | `check_materials.py .` — 0 ошибок; `exec_examples.py` — 0 ошибок; методист — `да` |
+| 4. Лекция 1-l1 | `course/chapter-01/lecture-01.md`, 7 схем | `check_materials.py .` — 0 ошибок; `exec_examples.py` — 0 ошибок; методист — `да` |
 | 4. Практика 1-p1 | `course/chapter-01/practice-01.md`, эталон, 15 вариантов | студент — `да`, 51 тест; методист — `да` |
-| 4. Презентация 1-l1 | HTML/PDF, 14 слайдов; Excalidraw-доска, 14 фреймов | визуальный чекер — 14 слайдов, 0 ошибок; методист — `да` |
+| 4. Презентация 1-l1 | PDF, 14 слайдов; Excalidraw-доска, 14 фреймов; HTML — экспериментально | визуальный чекер — 14 слайдов, 0 ошибок; методист — `да` |
+
+## Наглядность и форматы презентации
+
+- В лекцию добавлены пять схем: диапазон `int` и переполнение, `double` против
+  `decimal`, неизменяемость строк, два состояния `int?`, четыре пути
+  преобразования типов. Вместе с двумя прежними схемами их семь; у каждой есть
+  подпись-утверждение и поясняющий абзац.
+- Жалоба на доску «текст разъезжается при увеличении» относилась к растровому
+  предпросмотру `board.png` шириной 954 px, а не к `.excalidraw`: сам холст
+  Excalidraw масштабируется векторно. Предпросмотр пересобран из 14 кадров
+  1600×900 в PNG 1600×12600, ссылка в README обновлена.
+- HTML-колода на GitHub Pages работает, но для студента она неудобна: это
+  отдельное React-приложение, а не страница курса. Поэтому Pages используется
+  как сайт курса, а презентацию представляют PDF и доска Excalidraw. HTML-сборка
+  остаётся по адресу `/presentations/1-l1/` как экспериментальная и в README и
+  индексе сайта не рекламируется.
+
+## Как устроен пайплайн
+
+`scripts/pipeline.py` — диспетчер этапов. Он не пишет материалы сам, а вызывает
+агента, затем проверяет результат воротами и передаёт его методисту.
+
+| Этап | Что делает | Ворота |
+|---|---|---|
+| 0. Репозиторий | создаёт структуру курса и `course.yaml` | `check_repo.py` |
+| 1. Рабочая программа | собирает РП из ФГОС, учебного плана и шаблона | `check_repo.py`, отчёт методиста |
+| 2. КТП | раскладывает часы и занятия по разделам | `check_ktp.py` |
+| 3. План | собирает `plan.yml` и README | `build_plan.py --check` |
+| 4. Материалы | лекции, практики, презентации | `check_materials.py`, `exec_examples.py`, `student-agent`, `methodist-agent` |
+
+Команды: `pipeline.py next` показывает следующий шаг, `run --yes` запускает
+агента и ворота, `status` — состояние занятий, `audit` — сверяет отчёты с
+отпечатками файлов. Этапы 0–3 закрываются после проверки преподавателем;
+этап 4 идёт по занятиям. Сейчас HTML- и board-презентации запускаются отдельно
+после лекции — это главный разрыв, который нужно закрыть.
+
+## Как устроен CI/CD
+
+В GitHub Actions два workflow:
+
+- **`quality`** — проверяет, что курс не разваливается: тесты ворот, `pipeline.py
+  check/status/audit`, `check_materials.py`, исполняемые примеры, preflight,
+  ссылки lychee и сборку УМК/сайта. Это защита от дрейфа: материал, который
+  разошёлся с планом или лекцией, не проходит.
+- **`pages`** — собирает `dist/site` и публикует его на GitHub Pages. Корень
+  сайта — страница курса со ссылками на лекции, практики, PDF и доску; HTML-колода
+  остаётся экспериментальной и в студенческом README не рекламируется.
+
+CI нужен не «для галочки»: он ловит ровно те дефекты, которые иначе находит
+преподаватель — битые ссылки, неисполняемые примеры, расхождение README с
+планом, сломанную сборку сайта. Pages нужен, чтобы студент открывал курс с
+телефона, а не скачивал репозиторий.
 
 ## Ссылки
 
@@ -22,9 +96,11 @@
 - README с оглавлением: <https://github.com/artemovsergey/mdk0104-ib243#readme>
 - Лекция 1: <https://github.com/artemovsergey/mdk0104-ib243/blob/master/course/chapter-01/lecture-01.md>
 - Практика 1: <https://github.com/artemovsergey/mdk0104-ib243/blob/master/course/chapter-01/practice-01.md>
-- HTML-презентация: <https://artemovsergey.github.io/mdk0104-ib243/presentations/1-l1/>
+- Сайт курса: <https://artemovsergey.github.io/mdk0104-ib243/>
+- Презентация PDF: <https://artemovsergey.github.io/mdk0104-ib243/presentations/1-l1/course.pdf>
 - Доска Excalidraw: <https://excalidraw.com/#json=YsDZdTgMEP7WVIT3mGxp_,COvYlf2nz5Bp1jwfToM3JA>
-- Предпросмотр доски: <https://artemovsergey.github.io/mdk0104-ib243/presentations/1-l1/board.png>
+- Предпросмотр доски 1600 px: <https://artemovsergey.github.io/mdk0104-ib243/presentations/1-l1/board.png>
+- HTML-колода (экспериментально): <https://artemovsergey.github.io/mdk0104-ib243/presentations/1-l1/>
 - CI: <https://github.com/artemovsergey/mdk0104-ib243/actions>
 
 ## Что проверено
@@ -40,7 +116,10 @@
 - PDF: 14 страниц, текст всех слайдов извлекается, слайд 6 с заголовком и подписью.
 - `docs/presentation-01-recheck-2.md` — verdict `да`, scores fidelity 5, thesis 5,
   density 5, notes 4, visual 4; major-находок нет.
-- GitHub Actions: `quality` и `pages` — success на `c369781`.
+- `docs/lecture-01-recheck-3.md` — verdict `да`, scores topic 5, facts 5,
+  mechanics 5, code 4, structure 4, sources 3; семь схем проверены, blocker
+  `integer-range.svg` закрыт.
+- GitHub Actions: `quality` и `pages` — success на `e3cd1b1` и предыдущих коммитах.
 
 ## Проблемы, найденные прогоном
 
@@ -71,6 +150,10 @@
    причины устранены, CI зелёный.
 9. **Слайд 6 терял подпись в PDF.** `StatSlide` не принимал заголовок, подпись
    уходила за границу страницы. Добавлены заголовок и подпись, проверено по PDF.
+10. **Схема переполнения смешивала константу и переменную.** Методист нашёл, что
+    `int.MaxValue + 1` в `checked` — ошибка компиляции `CS0220`, а не runtime-
+    исключение. В `integer-range.svg` заменено на `max + 1` с пояснением
+    `int max = int.MaxValue;`; заодно сужены формулировки о точности `decimal`.
 
 ### Остаются
 
