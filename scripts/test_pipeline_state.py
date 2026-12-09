@@ -238,13 +238,13 @@ class PipelineStateTest(unittest.TestCase):
         (self.repo.root / "plan.yml").unlink()
         (self.repo.root / "docs" / "plan-review.md").unlink()
         result = self.repo.run("next")
-        self.assertIn("этап 0", result.stdout.lower())
+        self.assertIn("этап 1", result.stdout.lower())
         self.assertIn("course-architect-agent", result.stdout)
 
     def test_next_requires_plan_review(self) -> None:
         (self.repo.root / "docs" / "plan-review.md").unlink()
         result = self.repo.run("next")
-        self.assertIn("этап 3", result.stdout.lower())
+        self.assertIn("этап 4", result.stdout.lower())
         self.assertIn("plan-review", result.stdout)
 
     def test_return_to_is_visible_in_status(self) -> None:
